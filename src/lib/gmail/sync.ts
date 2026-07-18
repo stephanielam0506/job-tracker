@@ -6,6 +6,16 @@ import {
   ReauthRequiredError,
 } from "./client";
 import { extractPlainText, extractFromAddress, extractHeader } from "./mime";
+import { classifyEmails } from "@/lib/llm/classify";
+import { extractEmails } from "@/lib/llm/extract";
+import {
+  computeMergeActions,
+  normalizeCompany,
+  normalizeRole,
+  type EmailWithExtraction,
+  type ExistingApplication,
+} from "@/lib/applications/merge";
+import type { ApplicationStatus } from "@/lib/types";
 
 const GMAIL_SEARCH_QUERY = [
   "newer_than:90d",
@@ -65,6 +75,8 @@ export async function runSync(userId: string): Promise<void> {
     }
 
     await fetchAndStoreEmails(userId, accessToken, newMessages);
+
+    await classifyAndExtract(userId);
 
     await prisma.syncState.update({
       where: { userId },
@@ -163,5 +175,148 @@ async function fetchAndStoreEmails(
       where: { userId },
       data: { progressFetched: Math.min(fetched, messages.length) },
     });
+  }
+}
+
+async function classifyAndExtract(userId: string): Promise<void> {
+  await prisma.syncState.update({
+    where: { userId },
+    data: { progressPhase: "classifying" },
+  });
+
+  const unclassifiedEmails = await prisma.email.findMany({
+    where: { userId, isJobRelated: null },
+    select: { id: true, gmailId: true, fromAddress: true, subject: true, snippet: true },
+  });
+
+  if (unclassifiedEmails.length > 0) {
+    const classificationInput = unclassifiedEmails.map((e) => ({
+      id: e.gmailId,
+      from: e.fromAddress,
+      subject: e.subject,
+      snippet: e.snippet,
+    }));
+
+    const classifications = await classifyEmails(classificationInput);
+
+    for (const result of classifications) {
+      const email = unclassifiedEmails.find((e) => e.gmailId === result.id);
+      if (email) {
+        await prisma.email.update({
+          where: { id: email.id },
+          data: {
+            isJobRelated: result.isJobRelated,
+            emailType: result.emailType,
+            classifiedAt: new Date(),
+          },
+        });
+      }
+    }
+  }
+
+  await prisma.syncState.update({
+    where: { userId },
+    data: { progressPhase: "extracting" },
+  });
+
+  const jobRelatedEmails = await prisma.email.findMany({
+    where: { userId, isJobRelated: true, extractedAt: null },
+    select: {
+      id: true,
+      gmailId: true,
+      fromAddress: true,
+      subject: true,
+      bodyText: true,
+      internalDate: true,
+    },
+  });
+
+  if (jobRelatedEmails.length > 0) {
+    const extractionInput = jobRelatedEmails.map((e) => ({
+      id: e.gmailId,
+      from: e.fromAddress,
+      subject: e.subject,
+      bodyText: e.bodyText ?? e.subject,
+    }));
+
+    const extractions = await extractEmails(extractionInput);
+
+    const emailsWithExtractions: EmailWithExtraction[] = [];
+
+    for (const email of jobRelatedEmails) {
+      const extraction = extractions.get(email.gmailId);
+      if (extraction) {
+        await prisma.email.update({
+          where: { id: email.id },
+          data: {
+            extractedAt: new Date(),
+            extractionJson: JSON.stringify(extraction),
+          },
+        });
+
+        emailsWithExtractions.push({
+          id: email.id,
+          gmailId: email.gmailId,
+          internalDate: email.internalDate,
+          extractionResult: extraction,
+        });
+      }
+    }
+
+    if (emailsWithExtractions.length > 0) {
+      const existingApps = await prisma.application.findMany({
+        where: { userId },
+        select: {
+          id: true,
+          companyNormalized: true,
+          roleNormalized: true,
+          status: true,
+          statusIsManual: true,
+        },
+      });
+
+      const mergeActions = computeMergeActions(
+        emailsWithExtractions,
+        existingApps as ExistingApplication[]
+      );
+
+      for (const action of mergeActions) {
+        if (action.type === "create") {
+          const app = await prisma.application.create({
+            data: {
+              userId,
+              company: action.company,
+              companyNormalized: action.companyNormalized,
+              role: action.role,
+              roleNormalized: action.roleNormalized,
+              status: action.newStatus ?? "APPLIED",
+              appliedDate: action.emailDate,
+              lastEmailDate: action.emailDate,
+            },
+          });
+
+          await prisma.email.update({
+            where: { id: action.emailId },
+            data: { applicationId: app.id },
+          });
+        } else if (action.type === "update" && action.applicationId) {
+          const updateData: Record<string, unknown> = {};
+          if (action.newStatus) updateData.status = action.newStatus;
+          updateData.lastEmailDate = action.emailDate;
+
+          if (Object.keys(updateData).length > 0) {
+            await prisma.application.update({
+              where: { id: action.applicationId },
+              data: updateData,
+            });
+          }
+
+          await prisma.email.update({
+            where: { id: action.emailId },
+            data: { applicationId: action.applicationId },
+          });
+        }
+      }
+    }
   }
 }
