@@ -6,6 +6,7 @@ import { StatusSelect } from "@/components/status-select";
 import { DeleteButton } from "@/components/delete-button";
 import { CompanySnapshotSection } from "@/components/company-snapshot";
 import { InterviewPrepSection } from "@/components/interview-prep";
+import { BehavioralQuestionsSection } from "@/components/behavioral-questions";
 import { CompanySnapshotSchema, InterviewPrepSchema } from "@/lib/llm/schemas";
 import type { ApplicationStatus, EmailType } from "@/lib/types";
 
@@ -159,16 +160,15 @@ export default async function ApplicationDetailPage({
             prep={parseJson(application.prep?.interviewPrepJson, InterviewPrepSchema)}
           />
 
-          <section>
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
-              Behavioral Questions
-            </h2>
-            <div className="rounded-lg border bg-white p-6 text-center text-sm text-gray-500">
-              AI-generated behavioral questions will appear here.
-              <br />
-              <span className="text-xs text-gray-400">Coming in Milestone 7</span>
-            </div>
-          </section>
+          <BehavioralQuestionsSection
+            applicationId={application.id}
+            questions={application.questions.map((q) => ({
+              id: q.id,
+              question: q.question,
+              rationale: q.rationale,
+              userAnswer: q.userAnswer,
+            }))}
+          />
         </div>
       </main>
     </div>
