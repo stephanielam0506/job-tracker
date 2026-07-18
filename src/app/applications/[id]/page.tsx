@@ -4,6 +4,9 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { StatusSelect } from "@/components/status-select";
 import { DeleteButton } from "@/components/delete-button";
+import { CompanySnapshotSection } from "@/components/company-snapshot";
+import { InterviewPrepSection } from "@/components/interview-prep";
+import { CompanySnapshotSchema, InterviewPrepSchema } from "@/lib/llm/schemas";
 import type { ApplicationStatus, EmailType } from "@/lib/types";
 
 const EMAIL_TYPE_LABELS: Record<string, string> = {
@@ -146,27 +149,15 @@ export default async function ApplicationDetailPage({
             )}
           </section>
 
-          <section>
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
-              Company Snapshot
-            </h2>
-            <div className="rounded-lg border bg-white p-6 text-center text-sm text-gray-500">
-              AI-generated company research will appear here.
-              <br />
-              <span className="text-xs text-gray-400">Coming in Milestone 6</span>
-            </div>
-          </section>
+          <CompanySnapshotSection
+            applicationId={application.id}
+            snapshot={parseJson(application.prep?.snapshotJson, CompanySnapshotSchema)}
+          />
 
-          <section>
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
-              Interview Preparation
-            </h2>
-            <div className="rounded-lg border bg-white p-6 text-center text-sm text-gray-500">
-              AI-generated interview prep will appear here.
-              <br />
-              <span className="text-xs text-gray-400">Coming in Milestone 6</span>
-            </div>
-          </section>
+          <InterviewPrepSection
+            applicationId={application.id}
+            prep={parseJson(application.prep?.interviewPrepJson, InterviewPrepSchema)}
+          />
 
           <section>
             <h2 className="mb-4 text-lg font-semibold text-gray-900">
@@ -182,4 +173,17 @@ export default async function ApplicationDetailPage({
       </main>
     </div>
   );
+}
+
+function parseJson<T>(
+  json: string | null | undefined,
+  schema: { safeParse: (data: unknown) => { success: boolean; data?: T } }
+): T | null {
+  if (!json) return null;
+  try {
+    const parsed = schema.safeParse(JSON.parse(json));
+    return parsed.success ? (parsed.data as T) : null;
+  } catch {
+    return null;
+  }
 }
