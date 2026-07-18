@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SignOutButton } from "@/components/sign-out-button";
+import { SyncButton } from "@/components/sync-button";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -28,7 +29,11 @@ export default async function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
-        {applicationCount === 0 && !syncState ? (
+        <div className="mb-6">
+          <SyncButton />
+        </div>
+
+        {applicationCount === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white p-12 text-center">
             <h2 className="text-lg font-semibold text-gray-900">
               Welcome, {session.user.name?.split(" ")[0]}!
@@ -37,18 +42,12 @@ export default async function DashboardPage() {
               Sync your Gmail to automatically find job applications and build
               your interview prep dashboard.
             </p>
-            <p className="mt-4 text-xs text-gray-400">
-              Sync button coming in the next milestone.
-            </p>
           </div>
         ) : (
           <div className="rounded-xl border bg-white p-6">
             <p className="text-sm text-gray-600">
               {applicationCount} application{applicationCount !== 1 ? "s" : ""}{" "}
               tracked.
-            </p>
-            <p className="mt-2 text-xs text-gray-400">
-              Dashboard cards coming in Milestone 4.
             </p>
           </div>
         )}
