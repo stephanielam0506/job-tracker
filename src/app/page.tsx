@@ -3,17 +3,33 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SignOutButton } from "@/components/sign-out-button";
 import { SyncButton } from "@/components/sync-button";
+import { ApplicationCard } from "@/components/application-card";
+import type { ApplicationStatus } from "@/lib/types";
+
+const STATUS_ORDER: ApplicationStatus[] = [
+  "INTERVIEW",
+  "OA",
+  "APPLIED",
+  "OFFER",
+  "REJECTED",
+];
+
+const GROUP_LABELS: Record<ApplicationStatus, string> = {
+  INTERVIEW: "Interviewing",
+  OA: "Online Assessment",
+  APPLIED: "Applied",
+  OFFER: "Offers",
+  REJECTED: "Rejected",
+};
 
 export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/signin");
 
-  const applicationCount = await prisma.application.count({
+  const applications = await prisma.application.findMany({
     where: { userId: session.user.id },
-  });
-
-  const syncState = await prisma.syncState.findUnique({
-    where: { userId: session.user.id },
+    include: { _count: { select: { emails: true } } },
+    orderBy: { lastEmailDate: "desc" },
   });
 
   return (
@@ -33,7 +49,7 @@ export default async function DashboardPage() {
           <SyncButton />
         </div>
 
-        {applicationCount === 0 ? (
+        {applications.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white p-12 text-center">
             <h2 className="text-lg font-semibold text-gray-900">
               Welcome, {session.user.name?.split(" ")[0]}!
@@ -44,11 +60,35 @@ export default async function DashboardPage() {
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border bg-white p-6">
-            <p className="text-sm text-gray-600">
-              {applicationCount} application{applicationCount !== 1 ? "s" : ""}{" "}
-              tracked.
-            </p>
+          <div className="space-y-8">
+            {STATUS_ORDER.map((status) => {
+              const apps = applications.filter(
+                (a) => a.status === status
+              );
+              if (apps.length === 0) return null;
+
+              return (
+                <section key={status}>
+                  <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-500">
+                    {GROUP_LABELS[status]} ({apps.length})
+                  </h2>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {apps.map((app) => (
+                      <ApplicationCard
+                        key={app.id}
+                        id={app.id}
+                        company={app.company}
+                        role={app.role}
+                        status={app.status as ApplicationStatus}
+                        appliedDate={app.appliedDate}
+                        lastEmailDate={app.lastEmailDate}
+                        emailCount={app._count.emails}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </main>
