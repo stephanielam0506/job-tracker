@@ -1,7 +1,9 @@
 import { auth, signIn } from "@/lib/auth";
+import { isDemoMode } from "@/lib/session";
 import { redirect } from "next/navigation";
 
 export default async function SignInPage() {
+  if (isDemoMode) redirect("/");
   const session = await auth();
   if (session) redirect("/");
 

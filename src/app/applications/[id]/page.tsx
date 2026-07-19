@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -35,13 +35,13 @@ export default async function ApplicationDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/signin");
+  const user = await getSessionUser();
+  if (!user) redirect("/signin");
 
   const { id } = await params;
 
   const application = await prisma.application.findFirst({
-    where: { id, userId: session.user.id },
+    where: { id, userId: user.id },
     include: {
       emails: { orderBy: { internalDate: "desc" } },
       prep: true,

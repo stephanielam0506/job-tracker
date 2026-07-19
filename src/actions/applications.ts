@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { APPLICATION_STATUSES } from "@/lib/types";
@@ -10,15 +10,15 @@ export async function updateApplicationStatus(
   applicationId: string,
   status: string
 ) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  const user = await getSessionUser();
+  if (!user) throw new Error("Unauthorized");
 
   if (!APPLICATION_STATUSES.includes(status as never)) {
     throw new Error("Invalid status");
   }
 
   const app = await prisma.application.findFirst({
-    where: { id: applicationId, userId: session.user.id },
+    where: { id: applicationId, userId: user.id },
   });
 
   if (!app) throw new Error("Application not found");
@@ -33,11 +33,11 @@ export async function updateApplicationStatus(
 }
 
 export async function deleteApplication(applicationId: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  const user = await getSessionUser();
+  if (!user) throw new Error("Unauthorized");
 
   const app = await prisma.application.findFirst({
-    where: { id: applicationId, userId: session.user.id },
+    where: { id: applicationId, userId: user.id },
   });
 
   if (!app) throw new Error("Application not found");

@@ -30,8 +30,8 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
-.env
+# env files (.env is committed — holds only the non-secret DATABASE_URL;
+# secrets go in .env.local)
 .env.local
 .env*.local
 

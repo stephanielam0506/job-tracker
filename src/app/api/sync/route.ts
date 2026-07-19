@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { runSync } from "@/lib/gmail/sync";
 
 const STALE_THRESHOLD_MS = 10 * 60 * 1000;
 
 export async function POST() {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getSessionUser();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userId = session.user.id;
+  const userId = user.id;
 
   const syncState = await prisma.syncState.findUnique({ where: { userId } });
 

@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { getSessionUser, isDemoMode } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -23,11 +23,11 @@ const GROUP_LABELS: Record<ApplicationStatus, string> = {
 };
 
 export default async function DashboardPage() {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/signin");
+  const user = await getSessionUser();
+  if (!user) redirect("/signin");
 
   const applications = await prisma.application.findMany({
-    where: { userId: session.user.id },
+    where: { userId: user.id },
     include: { _count: { select: { emails: true } } },
     orderBy: { lastEmailDate: "desc" },
   });
@@ -38,21 +38,33 @@ export default async function DashboardPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <h1 className="text-xl font-bold text-gray-900">Job Tracker</h1>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600">{session.user.email}</span>
-            <SignOutButton />
+            {isDemoMode && (
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                Demo Mode
+              </span>
+            )}
+            <span className="text-sm text-gray-600">{user.email}</span>
+            {!isDemoMode && <SignOutButton />}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
         <div className="mb-6">
-          <SyncButton />
+          {isDemoMode ? (
+            <p className="text-xs text-gray-400">
+              Demo mode: showing sample data. Configure Google OAuth in
+              .env.local to sync your real Gmail (see README).
+            </p>
+          ) : (
+            <SyncButton />
+          )}
         </div>
 
         {applications.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white p-12 text-center">
             <h2 className="text-lg font-semibold text-gray-900">
-              Welcome, {session.user.name?.split(" ")[0]}!
+              Welcome, {user.name?.split(" ")[0]}!
             </h2>
             <p className="mt-2 max-w-sm text-sm text-gray-600">
               Sync your Gmail to automatically find job applications and build

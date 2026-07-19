@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import {
@@ -10,11 +10,11 @@ import {
 } from "@/lib/llm/prep";
 
 export async function generateSnapshot(applicationId: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  const user = await getSessionUser();
+  if (!user) throw new Error("Unauthorized");
 
   const app = await prisma.application.findFirst({
-    where: { id: applicationId, userId: session.user.id },
+    where: { id: applicationId, userId: user.id },
   });
   if (!app) throw new Error("Application not found");
 
@@ -39,11 +39,11 @@ export async function generateSnapshot(applicationId: string) {
 }
 
 export async function generateInterviewPrepAction(applicationId: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  const user = await getSessionUser();
+  if (!user) throw new Error("Unauthorized");
 
   const app = await prisma.application.findFirst({
-    where: { id: applicationId, userId: session.user.id },
+    where: { id: applicationId, userId: user.id },
   });
   if (!app) throw new Error("Application not found");
 
@@ -68,11 +68,11 @@ export async function generateInterviewPrepAction(applicationId: string) {
 }
 
 export async function generateQuestionsAction(applicationId: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  const user = await getSessionUser();
+  if (!user) throw new Error("Unauthorized");
 
   const app = await prisma.application.findFirst({
-    where: { id: applicationId, userId: session.user.id },
+    where: { id: applicationId, userId: user.id },
   });
   if (!app) throw new Error("Application not found");
 

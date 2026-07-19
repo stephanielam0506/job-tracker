@@ -4,6 +4,9 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "./db";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  // Fallback keeps module import from crashing in demo mode (no OAuth
+  // configured); never used for real sessions.
+  secret: process.env.AUTH_SECRET ?? "demo-mode-placeholder-secret",
   adapter: PrismaAdapter(prisma),
   session: { strategy: "database" },
   providers: [

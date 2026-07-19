@@ -19,7 +19,20 @@ AI-powered job search assistant for CS students. Connects to Gmail, automaticall
 - Anthropic Claude API (Haiku for classification, Sonnet for extraction/generation)
 - Tailwind CSS
 
-## Setup
+## Quick Start (Demo Mode)
+
+No credentials needed — try the app with sample data:
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The app auto-migrates the database, seeds 6 sample applications (Amazon, Google, Meta, Stripe, Databricks, Anduril), and skips sign-in. The Amazon application includes pre-generated prep content so you can see every feature.
+
+Demo mode activates automatically when `GOOGLE_CLIENT_ID` is not set. Gmail sync is disabled; AI generation buttons work if you set `ANTHROPIC_API_KEY` in `.env.local`, otherwise they show an error. To use your real Gmail, follow the full setup below.
+
+## Full Setup (Real Gmail)
 
 ### Prerequisites
 
