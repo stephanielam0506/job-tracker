@@ -19,6 +19,15 @@ model User {
   sessions      Session[]
   emails        Email[]
   applications  Application[]
+  weeklyPlans   WeeklyPlan[]
+  activities    JobSearchActivity[]
+  jobListings   JobListing[]
+  profile       UserProfile?
+  resumes       ResumeDocument[]
+  searchProfiles SearchProfile[]
+  searchRuns    SearchRun[]
+  candidateDocuments CandidateDocument[]
+  candidateEvidence CandidateEvidence[]
   syncState     SyncState?
 }
 
@@ -57,6 +66,142 @@ model VerificationToken {
 }
 
 // ── Domain models ───────────────────────────────────────
+
+model UserProfile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline            String?
+  preferredJobTitles  String   @default("[]")
+  preferredLocations  String   @default("[]")
+  preferredJobTypes   String   @default("[]")
+  workArrangement     String?
+  minimumSalary       String?
+  searchNotes         String?
+  receiveJobAlerts    Boolean  @default(true)
+  receiveWeeklyReview Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model ResumeDocument {
+  id          String   @id
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storageKey  String   @unique
+  fileName    String
+  contentType String
+  sizeBytes   Int
+  isCurrent   Boolean  @default(true)
+  uploadedAt  DateTime @default(now())
+  candidateDocument CandidateDocument?
+}
+
+enum SearchRunStatus {
+  SUCCESS
+  FAILED
+}
+
+enum CandidateEvidenceStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+
+enum JobRequirementKind {
+  RESPONSIBILITY
+  REQUIRED
+  PREFERRED
+  CONSTRAINT
+}
+
+enum JobFitLabel {
+  APPLY
+  STRETCH
+  SKIP
+  INSUFFICIENT_EVIDENCE
+}
+
+model SearchProfile {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source      String
+  boardToken  String
+  company     String
+  filtersJson String   @default("{}")
+  enabled     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  runs        SearchRun[]
+
+  @@unique([userId, source, boardToken])
+  @@index([userId, source])
+}
+
+model SearchRun {
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  searchProfileId String?
+  searchProfile SearchProfile?  @relation(fields: [searchProfileId], references: [id], onDelete: SetNull)
+  source        String
+  triggeredBy   String
+  queryJson     String
+  status        SearchRunStatus
+  received      Int             @default(0)
+  valid         Int             @default(0)
+  rejected      Int             @default(0)
+  newListings   Int             @default(0)
+  newSnapshots  Int             @default(0)
+  unchanged     Int             @default(0)
+  errorSummary  String?
+  startedAt     DateTime        @default(now())
+  finishedAt    DateTime?
+
+  @@index([userId, startedAt])
+  @@index([searchProfileId, startedAt])
+}
+
+model CandidateDocument {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resumeDocumentId  String?  @unique
+  resumeDocument    ResumeDocument? @relation(fields: [resumeDocumentId], references: [id], onDelete: SetNull)
+  fileName          String
+  storageKey        String
+  documentType      String
+  version           Int      @default(1)
+  extractedText     String?
+  extractionStatus  String   @default("PENDING")
+  parserVersion     String?
+  uploadedAt        DateTime @default(now())
+  approvedAt        DateTime?
+  evidence          CandidateEvidence[]
+
+  @@index([userId, uploadedAt])
+}
+
+model CandidateEvidence {
+  id                  String                  @id @default(cuid())
+  userId              String
+  user                User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  candidateDocumentId String?
+  candidateDocument   CandidateDocument?      @relation(fields: [candidateDocumentId], references: [id], onDelete: SetNull)
+  category            String
+  title               String
+  content             String
+  skillsJson          String                  @default("[]")
+  roleFamiliesJson    String                  @default("[]")
+  status              CandidateEvidenceStatus @default(DRAFT)
+  active              Boolean                 @default(true)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  @@index([userId, status, active])
+  @@index([candidateDocumentId])
+}
 
 model SyncState {
   id              String    @id @default(cuid())
@@ -109,10 +254,135 @@ model Application {
   emails            Email[]
   prep              CompanyPrep?
   questions         BehavioralQuestion[]
+  activities        JobSearchActivity[]
+  linkedJobListings JobListing[]
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
   @@index([userId, companyNormalized, roleNormalized])
+}
+
+enum JobSearchActivityType {
+  CONNECT
+  BUILD
+}
+
+model WeeklyPlan {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart         DateTime
+  focus             String   @default("")
+  applicationTarget Int      @default(3)
+  connectionTarget  Int      @default(2)
+  learningTarget    Int      @default(2)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, weekStart])
+}
+
+model JobSearchActivity {
+  id            String                @id @default(cuid())
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          JobSearchActivityType
+  note          String?
+  occurredAt    DateTime              @default(now())
+  applicationId String?
+  application   Application?          @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  createdAt     DateTime              @default(now())
+
+  @@index([userId, occurredAt])
+  @@index([applicationId])
+}
+
+enum JobDecision {
+  SAVED
+  SKIPPED
+  APPLIED
+}
+
+model JobListing {
+  id                  String      @id @default(cuid())
+  userId              String
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source              String
+  sourceKey           String
+  title               String
+  company             String
+  companyNormalized   String
+  roleNormalized      String
+  location            String?
+  originalUrl         String
+  decision            JobDecision @default(SAVED)
+  note                String?
+  linkedApplicationId String?
+  linkedApplication   Application? @relation(fields: [linkedApplicationId], references: [id], onDelete: SetNull)
+  firstSeen           DateTime    @default(now())
+  lastSeen            DateTime    @default(now())
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  snapshots           JobSnapshot[]
+
+  @@unique([userId, source, sourceKey])
+  @@index([userId, decision, lastSeen])
+  @@index([userId, companyNormalized, roleNormalized])
+}
+
+model JobSnapshot {
+  id           String     @id @default(cuid())
+  listingId    String
+  listing      JobListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  collectedAt  DateTime
+  rawTitle     String
+  rawCompany   String
+  rawLocation  String?
+  rawSalary    String?
+  description  String?
+  contentHash  String
+  rawPayload   String?
+  createdAt    DateTime   @default(now())
+  requirements JobRequirement[]
+  analysis     JobAnalysis?
+
+  @@unique([listingId, contentHash])
+  @@index([listingId, collectedAt])
+}
+
+model JobRequirement {
+  id             String             @id @default(cuid())
+  snapshotId     String
+  snapshot       JobSnapshot        @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  kind           JobRequirementKind
+  sourceText     String
+  normalizedText String
+  sourceSection  String?
+  sourceOffset   Int?
+  skillsJson     String             @default("[]")
+  activitiesJson String             @default("[]")
+  extractorVersion String?
+  reviewStatus   String             @default("PENDING")
+  createdAt      DateTime           @default(now())
+
+  @@index([snapshotId, kind])
+}
+
+model JobAnalysis {
+  id                  String      @id @default(cuid())
+  snapshotId          String      @unique
+  snapshot            JobSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  analyzerVersion     String
+  fitLabel            JobFitLabel @default(INSUFFICIENT_EVIDENCE)
+  fitScore            Float?
+  ruleResultsJson     String      @default("{}")
+  scoreComponentsJson String      @default("{}")
+  evidenceJson        String      @default("[]")
+  gapsJson            String      @default("[]")
+  provider            String?
+  model               String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 }
 
 model CompanyPrep {

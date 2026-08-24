@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Job Tracker",
-  description: "AI-powered job search assistant for CS students",
+  title: "Job Tracker — Your career workspace",
+  description: "A calm, private workspace for applications, weekly progress, opportunities, and career preferences.",
 };
 
 export default function RootLayout({

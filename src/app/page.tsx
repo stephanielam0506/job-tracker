@@ -1,9 +1,12 @@
 import { getSessionUser, isDemoMode } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { SignOutButton } from "@/components/sign-out-button";
-import { SyncButton } from "@/components/sync-button";
+import { AppHeader } from "@/components/app-header";
+import { GmailConnectionCard } from "@/components/gmail-connection-card";
 import { ApplicationCard } from "@/components/application-card";
+import { WeeklyCompass } from "@/components/weekly-compass";
+import { getWeeklyCompassData } from "@/lib/weekly-compass-data";
+import { getGmailOverview } from "@/lib/gmail/overview";
 import type { ApplicationStatus } from "@/lib/types";
 
 const STATUS_ORDER: ApplicationStatus[] = [
@@ -26,40 +29,30 @@ export default async function DashboardPage() {
   const user = await getSessionUser();
   if (!user) redirect("/signin");
 
-  const applications = await prisma.application.findMany({
-    where: { userId: user.id },
-    include: { _count: { select: { emails: true } } },
-    orderBy: { lastEmailDate: "desc" },
-  });
+  const [applications, weeklyCompass, gmailOverview] = await Promise.all([
+    prisma.application.findMany({
+      where: { userId: user.id },
+      include: { _count: { select: { emails: true } } },
+      orderBy: { lastEmailDate: "desc" },
+    }),
+    getWeeklyCompassData(user.id),
+    getGmailOverview(user.id),
+  ]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <h1 className="text-xl font-bold text-gray-900">Job Tracker</h1>
-          <div className="flex items-center gap-4">
-            {isDemoMode && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-                Demo Mode
-              </span>
-            )}
-            <span className="text-sm text-gray-600">{user.email}</span>
-            {!isDemoMode && <SignOutButton />}
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f]">
+      <AppHeader user={user} active="dashboard" />
 
-      <main className="mx-auto max-w-5xl px-6 py-8">
-        <div className="mb-6">
-          {isDemoMode ? (
-            <p className="text-xs text-gray-400">
-              Demo mode: showing sample data. Configure Google OAuth in
-              .env.local to sync your real Gmail (see README).
-            </p>
-          ) : (
-            <SyncButton />
-          )}
-        </div>
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-7 sm:py-12">
+        <GmailConnectionCard initial={gmailOverview} isDemo={isDemoMode} />
+
+        <section className="mb-8 rounded-[28px] border border-black/[0.07] bg-[radial-gradient(circle_at_top_left,_rgba(0,113,227,0.14),_transparent_38%),linear-gradient(135deg,_#ffffff,_#f5f8ff)] px-6 py-7 shadow-[0_14px_42px_rgba(0,0,0,0.04)] sm:px-8">
+          <p className="text-sm font-semibold tracking-tight text-[#0071e3]">Your workspace</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-[#1d1d1f] sm:text-4xl">Good to see you{user.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1>
+          <p className="mt-2 max-w-xl text-[15px] leading-7 text-[#6e6e73]">Keep your applications, meaningful moments, and next opportunities in a single, considered view.</p>
+        </section>
+
+        <WeeklyCompass data={weeklyCompass} />
 
         {applications.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white p-12 text-center">

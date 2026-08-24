@@ -10,12 +10,9 @@ import { classifyEmails } from "@/lib/llm/classify";
 import { extractEmails } from "@/lib/llm/extract";
 import {
   computeMergeActions,
-  normalizeCompany,
-  normalizeRole,
   type EmailWithExtraction,
   type ExistingApplication,
 } from "@/lib/applications/merge";
-import type { ApplicationStatus } from "@/lib/types";
 
 const GMAIL_SEARCH_QUERY = [
   "newer_than:90d",

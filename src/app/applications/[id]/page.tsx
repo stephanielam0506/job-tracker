@@ -2,13 +2,14 @@ import { getSessionUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
+import { AppHeader } from "@/components/app-header";
 import { StatusSelect } from "@/components/status-select";
 import { DeleteButton } from "@/components/delete-button";
 import { CompanySnapshotSection } from "@/components/company-snapshot";
 import { InterviewPrepSection } from "@/components/interview-prep";
 import { BehavioralQuestionsSection } from "@/components/behavioral-questions";
 import { CompanySnapshotSchema, InterviewPrepSchema } from "@/lib/llm/schemas";
-import type { ApplicationStatus, EmailType } from "@/lib/types";
+import type { ApplicationStatus } from "@/lib/types";
 
 const EMAIL_TYPE_LABELS: Record<string, string> = {
   applied: "Application",
@@ -52,26 +53,23 @@ export default async function ApplicationDetailPage({
   if (!application) notFound();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white">
-        <div className="mx-auto max-w-4xl px-6 py-4">
-          <Link
-            href="/"
-            className="text-sm text-gray-500 hover:text-gray-700"
-          >
-            ← Back to dashboard
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f]">
+      <AppHeader user={user} active="dashboard" />
 
-      <main className="mx-auto max-w-4xl px-6 py-8">
-        <div className="mb-8 rounded-xl border bg-white p-6">
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-7 sm:py-12">
+        <Link
+          href="/"
+          className="text-sm font-medium text-[#0071e3] transition hover:text-[#005bb5] focus:outline-none focus:underline"
+        >
+          ← Back to dashboard
+        </Link>
+        <div className="mb-10 mt-5 rounded-[28px] border border-black/[0.07] bg-white p-7 shadow-[0_18px_50px_rgba(0,0,0,0.05)] sm:p-8">
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-3xl font-semibold tracking-[-0.04em] text-[#1d1d1f]">
                 {application.company}
               </h1>
-              <p className="mt-1 text-lg text-gray-600">{application.role}</p>
+              <p className="mt-2 text-lg text-[#6e6e73]">{application.role}</p>
             </div>
             <div className="flex items-center gap-3">
               <StatusSelect
@@ -82,7 +80,7 @@ export default async function ApplicationDetailPage({
             </div>
           </div>
 
-          <div className="mt-4 flex gap-4 text-sm text-gray-500">
+          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#6e6e73]">
             {application.appliedDate && (
               <span>
                 Applied:{" "}
@@ -102,7 +100,7 @@ export default async function ApplicationDetailPage({
 
         <div className="space-y-6">
           <section>
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            <h2 className="mb-4 text-xl font-semibold tracking-[-0.03em] text-[#1d1d1f]">
               Email Timeline
             </h2>
             {application.emails.length === 0 ? (
@@ -112,14 +110,14 @@ export default async function ApplicationDetailPage({
                 {application.emails.map((email) => (
                   <div
                     key={email.id}
-                    className="rounded-lg border bg-white p-4"
+                    className="rounded-2xl border border-black/[0.08] bg-white p-5 shadow-[0_6px_18px_rgba(0,0,0,0.03)]"
                   >
                     <div className="flex items-start justify-between">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-gray-900">
+                        <p className="truncate font-semibold text-[#1d1d1f]">
                           {email.subject}
                         </p>
-                        <p className="mt-0.5 text-sm text-gray-500">
+                        <p className="mt-1 text-sm text-[#6e6e73]">
                           From: {email.fromAddress}
                         </p>
                       </div>
@@ -140,7 +138,7 @@ export default async function ApplicationDetailPage({
                       </div>
                     </div>
                     {email.snippet && (
-                      <p className="mt-2 line-clamp-2 text-sm text-gray-600">
+                      <p className="mt-3 line-clamp-2 text-sm leading-6 text-[#6e6e73]">
                         {email.snippet}
                       </p>
                     )}
