@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { SignOutButton } from "@/components/sign-out-button";
 import { SyncButton } from "@/components/sync-button";
 import { ApplicationCard } from "@/components/application-card";
+import { WeeklyCompass } from "@/components/weekly-compass";
+import { getWeeklyCompassData } from "@/lib/weekly-compass-data";
 import type { ApplicationStatus } from "@/lib/types";
 
 const STATUS_ORDER: ApplicationStatus[] = [
@@ -26,11 +28,14 @@ export default async function DashboardPage() {
   const user = await getSessionUser();
   if (!user) redirect("/signin");
 
-  const applications = await prisma.application.findMany({
-    where: { userId: user.id },
-    include: { _count: { select: { emails: true } } },
-    orderBy: { lastEmailDate: "desc" },
-  });
+  const [applications, weeklyCompass] = await Promise.all([
+    prisma.application.findMany({
+      where: { userId: user.id },
+      include: { _count: { select: { emails: true } } },
+      orderBy: { lastEmailDate: "desc" },
+    }),
+    getWeeklyCompassData(user.id),
+  ]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -60,6 +65,8 @@ export default async function DashboardPage() {
             <SyncButton />
           )}
         </div>
+
+        <WeeklyCompass data={weeklyCompass} />
 
         {applications.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white p-12 text-center">

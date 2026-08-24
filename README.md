@@ -10,6 +10,7 @@ AI-powered job search assistant for CS students. Connects to Gmail, automaticall
 - **Company snapshot** — AI-generated culture, values, engineering focus, interview themes
 - **Interview prep** — Process overview, stage breakdown, preparation checklist
 - **Behavioral questions** — Company-specific questions with answer saving
+- **Weekly Compass** — A gentle weekly focus, balanced Apply/Connect/Build progress, and one supportive next action
 
 ## Tech Stack
 
@@ -86,6 +87,14 @@ Open [http://localhost:3000](http://localhost:3000).
 5. Click into any application to see details
 6. Generate company snapshot, interview prep, and behavioral questions
 7. Save your behavioral answers (autosaves on blur)
+8. Use **Weekly Compass** at the top of the dashboard to set a Hong Kong-week focus and gentle Apply / Connect / Build targets
+9. Apply progress is counted automatically from application dates; log Connect and Build moments manually when they are meaningful
+
+## Weekly Compass
+
+Weekly Compass is a calm planning aid rather than a streak or daily-quota system. Each week starts on **Monday in Hong Kong time** (`Asia/Hong_Kong`) and preserves past plans. A new plan begins with targets of **3 Apply / 2 Connect / 2 Build**. Apply is derived automatically from `Application.appliedDate`; Connect and Build are intentionally small manual activity logs. When an Apply, Connect, or Build action occurs today in Hong Kong time, the dashboard shows the supportive state: **“You moved forward today.”**
+
+The complete product specification is retained in [`docs/weekly-compass-milestone-1a.md`](docs/weekly-compass-milestone-1a.md).
 
 ## Known Limitations
 

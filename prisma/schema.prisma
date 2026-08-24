@@ -19,6 +19,8 @@ model User {
   sessions      Session[]
   emails        Email[]
   applications  Application[]
+  weeklyPlans   WeeklyPlan[]
+  activities    JobSearchActivity[]
   syncState     SyncState?
 }
 
@@ -109,10 +111,46 @@ model Application {
   emails            Email[]
   prep              CompanyPrep?
   questions         BehavioralQuestion[]
+  activities        JobSearchActivity[]
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
   @@index([userId, companyNormalized, roleNormalized])
+}
+
+enum JobSearchActivityType {
+  CONNECT
+  BUILD
+}
+
+model WeeklyPlan {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart         DateTime
+  focus             String   @default("")
+  applicationTarget Int      @default(3)
+  connectionTarget  Int      @default(2)
+  learningTarget    Int      @default(2)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, weekStart])
+}
+
+model JobSearchActivity {
+  id            String                @id @default(cuid())
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          JobSearchActivityType
+  note          String?
+  occurredAt    DateTime              @default(now())
+  applicationId String?
+  application   Application?          @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  createdAt     DateTime              @default(now())
+
+  @@index([userId, occurredAt])
+  @@index([applicationId])
 }
 
 model CompanyPrep {
