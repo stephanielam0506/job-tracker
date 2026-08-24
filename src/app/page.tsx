@@ -2,10 +2,11 @@ import { getSessionUser, isDemoMode } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { AppHeader } from "@/components/app-header";
-import { SyncButton } from "@/components/sync-button";
+import { GmailConnectionCard } from "@/components/gmail-connection-card";
 import { ApplicationCard } from "@/components/application-card";
 import { WeeklyCompass } from "@/components/weekly-compass";
 import { getWeeklyCompassData } from "@/lib/weekly-compass-data";
+import { getGmailOverview } from "@/lib/gmail/overview";
 import type { ApplicationStatus } from "@/lib/types";
 
 const STATUS_ORDER: ApplicationStatus[] = [
@@ -28,13 +29,14 @@ export default async function DashboardPage() {
   const user = await getSessionUser();
   if (!user) redirect("/signin");
 
-  const [applications, weeklyCompass] = await Promise.all([
+  const [applications, weeklyCompass, gmailOverview] = await Promise.all([
     prisma.application.findMany({
       where: { userId: user.id },
       include: { _count: { select: { emails: true } } },
       orderBy: { lastEmailDate: "desc" },
     }),
     getWeeklyCompassData(user.id),
+    getGmailOverview(user.id),
   ]);
 
   return (
@@ -42,19 +44,12 @@ export default async function DashboardPage() {
       <AppHeader user={user} active="dashboard" />
 
       <main className="mx-auto max-w-6xl px-5 py-10 sm:px-7 sm:py-12">
-        <section className="mb-8 grid gap-5 rounded-[28px] border border-black/[0.07] bg-[radial-gradient(circle_at_top_left,_rgba(0,113,227,0.14),_transparent_38%),linear-gradient(135deg,_#ffffff,_#f5f8ff)] px-6 py-7 shadow-[0_14px_42px_rgba(0,0,0,0.04)] sm:grid-cols-[1fr_auto] sm:items-end sm:px-8">
-          <div>
-            <p className="text-sm font-semibold tracking-tight text-[#0071e3]">Your workspace</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-[#1d1d1f] sm:text-4xl">Good to see you{user.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1>
-            <p className="mt-2 max-w-xl text-[15px] leading-7 text-[#6e6e73]">Keep your applications, meaningful moments, and next opportunities in a single, considered view.</p>
-          </div>
-          <div className="sm:text-right">
-            {isDemoMode ? (
-              <p className="max-w-xs text-xs leading-5 text-[#86868b]">Demo mode is showing sample information. Add Google OAuth in <code className="rounded bg-white px-1 py-0.5">.env.local</code> to connect your Gmail.</p>
-            ) : (
-              <SyncButton />
-            )}
-          </div>
+        <GmailConnectionCard initial={gmailOverview} isDemo={isDemoMode} />
+
+        <section className="mb-8 rounded-[28px] border border-black/[0.07] bg-[radial-gradient(circle_at_top_left,_rgba(0,113,227,0.14),_transparent_38%),linear-gradient(135deg,_#ffffff,_#f5f8ff)] px-6 py-7 shadow-[0_14px_42px_rgba(0,0,0,0.04)] sm:px-8">
+          <p className="text-sm font-semibold tracking-tight text-[#0071e3]">Your workspace</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-[#1d1d1f] sm:text-4xl">Good to see you{user.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1>
+          <p className="mt-2 max-w-xl text-[15px] leading-7 text-[#6e6e73]">Keep your applications, meaningful moments, and next opportunities in a single, considered view.</p>
         </section>
 
         <WeeklyCompass data={weeklyCompass} />

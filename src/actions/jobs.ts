@@ -1,10 +1,15 @@
 "use server";
 
-import { JobDecision } from "@prisma/client";
+import { JobDecision, SearchRunStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { normalizeCompany, normalizeRole } from "@/lib/applications/merge";
 import { getSessionUser } from "@/lib/session";
+import {
+  fetchAuthorizedSourceJobs,
+  type AuthorizedSourceInput,
+  validateAuthorizedSourceInput,
+} from "@/lib/jobs/authorized-sources";
 import {
   buildContentHash,
   getImportArray,
@@ -36,6 +41,8 @@ function revalidateJobRoutes() {
   revalidatePath("/");
   revalidatePath("/jobs");
   revalidatePath("/weekly-compass");
+  revalidatePath("/sources");
+  revalidatePath("/data-models");
 }
 
 async function persistJobs(
@@ -153,6 +160,73 @@ export async function importJobListings(raw: unknown): Promise<ImportSummary> {
   const summary = await persistJobs(user.id, jobs);
   revalidateJobRoutes();
   return summary;
+}
+
+export async function importAuthorizedSource(input: AuthorizedSourceInput): Promise<ImportSummary> {
+  const user = await getSessionUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const validated = validateAuthorizedSourceInput(input);
+  const profile = await prisma.searchProfile.upsert({
+    where: {
+      userId_source_boardToken: {
+        userId: user.id,
+        source: validated.source,
+        boardToken: validated.boardToken,
+      },
+    },
+    create: {
+      userId: user.id,
+      source: validated.source,
+      boardToken: validated.boardToken,
+      company: validated.company,
+      filtersJson: JSON.stringify({ location: validated.location ?? null }),
+      enabled: false,
+    },
+    update: {
+      company: validated.company,
+      filtersJson: JSON.stringify({ location: validated.location ?? null }),
+    },
+  });
+
+  const searchRun = await prisma.searchRun.create({
+    data: {
+      userId: user.id,
+      searchProfileId: profile.id,
+      source: validated.source,
+      triggeredBy: "MANUAL_PUBLIC_FEED",
+      queryJson: JSON.stringify(validated),
+      status: SearchRunStatus.SUCCESS,
+    },
+  });
+
+  try {
+    const fetched = await fetchAuthorizedSourceJobs(validated);
+    const summary = await persistJobs(user.id, fetched.jobs, fetched.sourceLabel);
+    await prisma.searchRun.update({
+      where: { id: searchRun.id },
+      data: {
+        status: SearchRunStatus.SUCCESS,
+        received: summary.received,
+        valid: summary.valid,
+        rejected: summary.rejected,
+        newListings: summary.newListings,
+        newSnapshots: summary.newSnapshots,
+        unchanged: summary.unchanged,
+        finishedAt: new Date(),
+      },
+    });
+    revalidateJobRoutes();
+    return summary;
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 500) : "Source import failed.";
+    await prisma.searchRun.update({
+      where: { id: searchRun.id },
+      data: { status: SearchRunStatus.FAILED, errorSummary: message, finishedAt: new Date() },
+    });
+    revalidateJobRoutes();
+    throw new Error(message);
+  }
 }
 
 export async function addManualJob(input: ManualJobInput): Promise<ImportSummary> {

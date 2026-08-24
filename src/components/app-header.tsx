@@ -2,12 +2,14 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { isDemoMode, type SessionUser } from "@/lib/session";
 
-type AppSection = "dashboard" | "compass" | "jobs" | "account";
+type AppSection = "dashboard" | "compass" | "jobs" | "sources" | "data" | "account";
 
 const navigation: Array<{ key: AppSection; href: string; label: string }> = [
   { key: "dashboard", href: "/", label: "Dashboard" },
   { key: "compass", href: "/weekly-compass", label: "Weekly Compass" },
   { key: "jobs", href: "/jobs", label: "Discover Jobs" },
+  { key: "sources", href: "/sources", label: "Job Sources" },
+  { key: "data", href: "/data-models", label: "Data Models" },
   { key: "account", href: "/account", label: "Account" },
 ];
 

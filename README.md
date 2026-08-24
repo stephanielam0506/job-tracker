@@ -13,6 +13,9 @@ AI-powered job search assistant for CS students. Connects to Gmail, automaticall
 - **Weekly Compass** — A gentle weekly focus, balanced Apply/Connect/Build progress, and one supportive next action
 - **Discover Jobs** — Import a JobsDB-style JSON file you are entitled to use, add a role manually, and link confirmed applications to the tracker
 - **Personal account** — Keep a current resume, job-title and location preferences, job types, work arrangement, notifications, and privacy details together
+- **Gmail interview progress** — A dashboard-top read-only Gmail connection card that starts scans and shows extracted job, interview, assessment, offer, and tracked-role counts
+- **Authorized job sources** — User-triggered Greenhouse Job Board and Lever Postings imports, with source-run provenance and no automated job-board scraping
+- **Temporary data models** — A safe, user-scoped explorer for tracking, discovery, source-run, document, evidence, requirement, and future fit-analysis records
 
 ## Tech Stack
 
@@ -94,6 +97,16 @@ Open [http://localhost:3000](http://localhost:3000).
 10. Open **Discover Jobs** to import a user-provided JobsDB-style JSON file or manually save one role; use the original source link to review and apply outside the app
 11. Select **I applied — add to tracker** only after applying; the app creates or links one application record without automatic submission
 12. Open **Account** to upload a PDF, DOC, or DOCX resume (up to 8 MB) and set job titles, locations, job types, preferred arrangement, optional salary, notes, and reminder settings
+13. Use the **Gmail interview progress** card at the top of the Dashboard to connect Google with read-only Gmail access and scan relevant job-search messages
+14. Open **Job Sources** to manually import published Greenhouse or Lever employer feeds; open **Data Models** to inspect the temporary development explorer
+
+## Gmail, Authorized Job Sources, and Data Models
+
+The dashboard-top Gmail card uses the existing Google OAuth connection and its `gmail.readonly` scope to start the established scan, classification, extraction, and application-linking pipeline. It shows last scan status plus user-scoped counts of job messages, interviews/assessments, offers, and tracked roles. The app never sends email on the user’s behalf.
+
+The **Job Sources** page supports manual, user-triggered imports from the documented public Greenhouse Job Board API and Lever Postings API. Each run is stored with its source, user-entered board token/site name, filter payload, status, and import summary. It does not submit applications. JobsDB and CTgoodjobs remain limited to the existing user-provided file import or manual original URL workflow because their published terms restrict automated collection without authorization. See [`docs/hong-kong-job-source-research.md`](docs/hong-kong-job-source-research.md) for research details and [`docs/gmail-source-and-models-milestone.md`](docs/gmail-source-and-models-milestone.md) for the implementation design.
+
+The **Data Models** page is a temporary, user-scoped development explorer. It intentionally excludes Gmail message bodies, raw source payloads, and private resume storage paths while showing counts and safe listing/source-run samples.
 
 ## Personal Account and Resume Uploads
 

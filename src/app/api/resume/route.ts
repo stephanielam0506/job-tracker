@@ -34,11 +34,12 @@ export async function POST(request: Request) {
     await writeFile(storagePath, Buffer.from(await file.arrayBuffer()), { flag: "wx" });
 
     const resume = await prisma.$transaction(async (tx) => {
+      const existingDocumentCount = await tx.candidateDocument.count({ where: { userId: user.id } });
       await tx.resumeDocument.updateMany({
         where: { userId: user.id, isCurrent: true },
         data: { isCurrent: false },
       });
-      return tx.resumeDocument.create({
+      const resume = await tx.resumeDocument.create({
         data: {
           id,
           userId: user.id,
@@ -49,6 +50,18 @@ export async function POST(request: Request) {
           isCurrent: true,
         },
       });
+      await tx.candidateDocument.create({
+        data: {
+          userId: user.id,
+          resumeDocumentId: resume.id,
+          fileName: resume.fileName,
+          storageKey: resume.storageKey,
+          documentType: resume.contentType,
+          version: existingDocumentCount + 1,
+          extractionStatus: "PENDING",
+        },
+      });
+      return resume;
     });
 
     return NextResponse.json({
