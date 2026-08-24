@@ -1,4 +1,5 @@
 import { getSessionUser, isDemoMode } from "@/lib/session";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -40,8 +41,25 @@ export default async function DashboardPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <h1 className="text-xl font-bold text-gray-900">Job Tracker</h1>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-4">
+          <div className="flex items-center gap-5">
+            <h1 className="text-xl font-bold text-gray-900">Job Tracker</h1>
+            <nav aria-label="Primary navigation" className="flex items-center gap-1 text-sm font-medium">
+              <Link
+                href="/"
+                aria-current="page"
+                className="rounded-md bg-gray-100 px-2.5 py-1.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/weekly-compass"
+                className="rounded-md px-2.5 py-1.5 text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                Weekly Compass
+              </Link>
+            </nav>
+          </div>
           <div className="flex items-center gap-4">
             {isDemoMode && (
               <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
