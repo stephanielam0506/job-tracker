@@ -21,6 +21,7 @@ model User {
   applications  Application[]
   weeklyPlans   WeeklyPlan[]
   activities    JobSearchActivity[]
+  jobListings   JobListing[]
   syncState     SyncState?
 }
 
@@ -112,6 +113,7 @@ model Application {
   prep              CompanyPrep?
   questions         BehavioralQuestion[]
   activities        JobSearchActivity[]
+  linkedJobListings JobListing[]
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
@@ -151,6 +153,57 @@ model JobSearchActivity {
 
   @@index([userId, occurredAt])
   @@index([applicationId])
+}
+
+enum JobDecision {
+  SAVED
+  SKIPPED
+  APPLIED
+}
+
+model JobListing {
+  id                  String      @id @default(cuid())
+  userId              String
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source              String
+  sourceKey           String
+  title               String
+  company             String
+  companyNormalized   String
+  roleNormalized      String
+  location            String?
+  originalUrl         String
+  decision            JobDecision @default(SAVED)
+  note                String?
+  linkedApplicationId String?
+  linkedApplication   Application? @relation(fields: [linkedApplicationId], references: [id], onDelete: SetNull)
+  firstSeen           DateTime    @default(now())
+  lastSeen            DateTime    @default(now())
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  snapshots           JobSnapshot[]
+
+  @@unique([userId, source, sourceKey])
+  @@index([userId, decision, lastSeen])
+  @@index([userId, companyNormalized, roleNormalized])
+}
+
+model JobSnapshot {
+  id           String     @id @default(cuid())
+  listingId    String
+  listing      JobListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  collectedAt  DateTime
+  rawTitle     String
+  rawCompany   String
+  rawLocation  String?
+  rawSalary    String?
+  description  String?
+  contentHash  String
+  rawPayload   String?
+  createdAt    DateTime   @default(now())
+
+  @@unique([listingId, contentHash])
+  @@index([listingId, collectedAt])
 }
 
 model CompanyPrep {

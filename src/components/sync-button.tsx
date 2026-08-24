@@ -41,10 +41,10 @@ export function SyncButton() {
   }, [router]);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => {
+    const initialFetch = window.setTimeout(() => {
       void fetchStatus();
     }, 0);
-    return () => window.clearTimeout(timeout);
+    return () => window.clearTimeout(initialFetch);
   }, [fetchStatus]);
 
   useEffect(() => {
@@ -85,7 +85,7 @@ export function SyncButton() {
       <button
         onClick={startSync}
         disabled={isRunning || isStarting}
-        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-full bg-[#0071e3] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0077ed] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#0071e3] focus:ring-offset-2"
       >
         {isRunning ? "Syncing..." : isStarting ? "Starting..." : "Sync Gmail"}
       </button>
@@ -96,9 +96,9 @@ export function SyncButton() {
 
       {isRunning && syncStatus && (
         <div className="space-y-1">
-          <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+          <div className="h-1.5 overflow-hidden rounded-full bg-[#e8e8ed]">
             <div
-              className="h-full rounded-full bg-blue-600 transition-all duration-300"
+              className="h-full rounded-full bg-[#0071e3] transition-all duration-300"
               style={{
                 width: `${syncStatus.total > 0 ? (syncStatus.fetched / syncStatus.total) * 100 : 0}%`,
               }}

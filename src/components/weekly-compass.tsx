@@ -88,18 +88,18 @@ export function WeeklyCompass({ data }: WeeklyCompassProps) {
   return (
     <section
       aria-labelledby="weekly-compass-heading"
-      className="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="mb-8 overflow-hidden rounded-[28px] border border-black/[0.07] bg-white shadow-[0_18px_50px_rgba(0,0,0,0.05)]"
     >
-      <div className="border-b border-slate-100 bg-gradient-to-r from-blue-50 via-white to-teal-50 px-5 py-5 sm:px-6">
+      <div className="border-b border-black/[0.06] bg-[radial-gradient(circle_at_top_left,_rgba(0,113,227,0.15),_transparent_36%),linear-gradient(135deg,_#ffffff,_#f5f8ff)] px-6 py-7 sm:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0071e3]">
               Weekly Compass
             </p>
-            <h2 id="weekly-compass-heading" className="mt-1 text-xl font-bold text-slate-900">
+            <h2 id="weekly-compass-heading" className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#1d1d1f]">
               A calmer way to move your search forward
             </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
+            <p className="mt-2 max-w-2xl text-[15px] leading-6 text-[#6e6e73]">
               Set a gentle focus, keep your momentum balanced, and choose one manageable next step.
             </p>
           </div>
@@ -113,14 +113,14 @@ export function WeeklyCompass({ data }: WeeklyCompassProps) {
               }
               setIsEditingPlan((editing) => !editing);
             }}
-            className="shrink-0 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-medium text-blue-700 shadow-sm transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            className="shrink-0 rounded-full border border-black/[0.12] bg-white px-4 py-2.5 text-sm font-semibold text-[#1d1d1f] transition hover:bg-[#f5f5f7] focus:outline-none focus:ring-2 focus:ring-[#0071e3] focus:ring-offset-2"
           >
             {isEditingPlan ? "Close editor" : "Edit week"}
           </button>
         </div>
 
-        <div className="mt-5 rounded-xl border border-blue-100 bg-white/90 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">This week’s focus</p>
+        <div className="mt-6 rounded-2xl border border-white/80 bg-white/85 p-5 backdrop-blur-sm">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#86868b]">This week’s focus</p>
           {isEditingPlan ? (
             <label className="mt-2 block">
               <span className="sr-only">Weekly focus</span>
@@ -134,7 +134,7 @@ export function WeeklyCompass({ data }: WeeklyCompassProps) {
               />
             </label>
           ) : (
-            <p className="mt-1 text-base font-medium text-slate-900">
+            <p className="mt-1.5 text-[17px] font-medium tracking-[-0.02em] text-[#1d1d1f]">
               {data.focus || "Choose a focus that makes this week feel meaningful."}
             </p>
           )}
@@ -143,7 +143,7 @@ export function WeeklyCompass({ data }: WeeklyCompassProps) {
 
       <div className="px-5 py-5 sm:px-6">
         {isEditingPlan && (
-          <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mb-5 rounded-2xl border border-black/[0.07] bg-[#fbfbfd] p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
               <TargetInput
                 label="Apply"
@@ -186,14 +186,14 @@ export function WeeklyCompass({ data }: WeeklyCompassProps) {
                 : "Logged as a meaningful activity";
 
             return (
-              <div key={lane.lane} className="rounded-xl border border-slate-200 bg-white p-4">
+              <div key={lane.lane} className="rounded-2xl border border-black/[0.08] bg-white p-5 shadow-[0_6px_18px_rgba(0,0,0,0.03)]">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className={`font-semibold ${style.accent}`}>{lane.label}</h3>
                   <span className="text-sm font-semibold text-slate-800">
                     {lane.completed} <span className="font-normal text-slate-500">/ {lane.target}</span>
                   </span>
                 </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#e8e8ed]" aria-hidden="true">
                   <div className={`h-full rounded-full transition-all duration-300 ${style.bar}`} style={{ width: `${percentage}%` }} />
                 </div>
                 <p className="mt-2 text-xs leading-5 text-slate-500">{source}</p>
@@ -202,16 +202,16 @@ export function WeeklyCompass({ data }: WeeklyCompassProps) {
           })}
         </div>
 
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Today’s anchor</p>
-          <p className="mt-1 text-base font-semibold text-slate-900">{data.anchor.message}</p>
-          <p className="mt-1 text-sm text-amber-900/80">
+        <div className="mt-5 rounded-2xl border border-[#0071e3]/15 bg-[#f5f8ff] px-5 py-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0071e3]">Today’s anchor</p>
+          <p className="mt-1.5 text-lg font-semibold tracking-[-0.02em] text-[#1d1d1f]">{data.anchor.message}</p>
+          <p className="mt-1 text-sm text-[#6e6e73]">
             One helpful action is enough. There is no streak to maintain.
           </p>
         </div>
 
         <form
-          className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4"
+          className="mt-5 rounded-2xl border border-black/[0.07] bg-[#fbfbfd] p-5"
           onSubmit={(event) => {
             event.preventDefault();
             addActivity();

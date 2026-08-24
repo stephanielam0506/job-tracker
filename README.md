@@ -11,6 +11,7 @@ AI-powered job search assistant for CS students. Connects to Gmail, automaticall
 - **Interview prep** — Process overview, stage breakdown, preparation checklist
 - **Behavioral questions** — Company-specific questions with answer saving
 - **Weekly Compass** — A gentle weekly focus, balanced Apply/Connect/Build progress, and one supportive next action
+- **Discover Jobs** — Import a JobsDB-style JSON file you are entitled to use, add a role manually, and link confirmed applications to the tracker
 
 ## Tech Stack
 
@@ -89,6 +90,14 @@ Open [http://localhost:3000](http://localhost:3000).
 7. Save your behavioral answers (autosaves on blur)
 8. Use **Weekly Compass** at the top of the dashboard to set a Hong Kong-week focus and gentle Apply / Connect / Build targets
 9. Apply progress is counted automatically from application dates; log Connect and Build moments manually when they are meaningful
+10. Open **Discover Jobs** to import a user-provided JobsDB-style JSON file or manually save one role; use the original source link to review and apply outside the app
+11. Select **I applied — add to tracker** only after applying; the app creates or links one application record without automatic submission
+
+## Discover Jobs
+
+Discover Jobs is a private import and organization workspace. It accepts a JSON array (or an object with a `jobs` array) using the supplied prototype’s fields: `job_id`, `title`, `company`, `location`, `salary`, `job_url`, `scraped_at`, and optional `description`. `title`, `company`, and `job_url` are required. Exact re-imports do not duplicate listings or snapshots; changed records preserve a new snapshot. The app does **not** fetch, scrape, or submit to job boards. It only stores job information the user provides and keeps the original source URL available for user-controlled review.
+
+See [`docs/imported-job-discovery.md`](docs/imported-job-discovery.md) for the data contract and workflow, and [`docs/jobsdb-source-access.md`](docs/jobsdb-source-access.md) for the published JobsDB access boundary.
 
 ## Weekly Compass
 
