@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobsDB HK Scraper</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+      padding: 28px 0 22px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,.15);
+    }
+    .header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.3px; }
+    .header p { font-size: .85rem; opacity: .65; margin-top: 4px; }
+
+    /* ── Search bar ── */
+    .search-bar {
+      max-width: 780px;
+      margin: -18px auto 0;
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,.08);
+      position: relative;
+      z-index: 2;
+    }
+    .search-bar input[type=text] {
+      flex: 1 1 220px;
+      padding: 10px 14px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-bar input[type=text]:focus { border-color: #0f3460; }
+    .search-bar select {
+      padding: 10px 12px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: .9rem;
+      background: #fff;
+      cursor: pointer;
+      outline: none;
+    }
+    .search-bar label { display: flex; align-items: center; gap: 6px; font-size: .85rem; cursor: pointer; user-select: none; white-space: nowrap; }
+    .search-bar label input[type=checkbox] { width: 16px; height: 16px; accent-color: #0f3460; }
+
+    .btn {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 8px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .1s, opacity .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-primary { background: #0f3460; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1a4a8a; }
+    .btn-secondary { background: #e8ecf1; color: #333; }
+    .btn-secondary:hover:not(:disabled) { background: #dce0e6; }
+
+    /* ── Status ── */
+    .status {
+      max-width: 780px;
+      margin: 14px auto 0;
+      font-size: .82rem;
+      color: #666;
+      min-height: 20px;
+    }
+    .status.error { color: #c0392b; }
+
+    /* ── Results ── */
+    .results {
+      max-width: 1100px;
+      margin: 18px auto 40px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 18px 20px 16px;
+      box-shadow: 0 1px 6px rgba(0,0,0,.06);
+      transition: box-shadow .2s, transform .15s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card:hover { box-shadow: 0 4px 18px rgba(0,0,0,.1); transform: translateY(-2px); }
+
+    .card .title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #0f3460;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card .company { font-size: .85rem; color: #555; }
+    .card .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: .8rem;
+      color: #888;
+    }
+    .card .meta span {
+      background: #f5f6f8;
+      padding: 3px 9px;
+      border-radius: 5px;
+    }
+    .card .salary { color: #27ae60; font-weight: 600; }
+    .card a.job-link {
+      margin-top: auto;
+      display: inline-block;
+      font-size: .82rem;
+      font-weight: 600;
+      color: #0f3460;
+      text-decoration: none;
+      padding: 6px 0;
+    }
+    .card a.job-link:hover { text-decoration: underline; }
+
+    .card .description {
+      font-size: .82rem;
+      color: #555;
+      line-height: 1.55;
+      max-height: 150px;
+      overflow-y: auto;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
+      margin-top: 4px;
+      white-space: pre-line;
+    }
+
+    /* ── Loading spinner ── */
+    .spinner-overlay {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+    .spinner-overlay.active { display: block; }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #e0e0e0;
+      border-top-color: #0f3460;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 50px 20px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>JobsDB HK Scraper</h1>
+    <p>Search Hong Kong jobs — powered by Playwright</p>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="keyword" placeholder="e.g. Software Engineer" value="Software Engineer">
+    <select id="pages">
+      <option value="1">1 page</option>
+      <option value="2">2 pages</option>
+      <option value="3" selected>3 pages</option>
+      <option value="5">5 pages</option>
+    </select>
+    <label><input type="checkbox" id="deep"> Deep</label>
+    <button class="btn btn-primary" id="searchBtn" onclick="doSearch()">Search</button>
+    <button class="btn btn-secondary" id="cachedBtn" onclick="loadCached()">Load cached</button>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="spinner-overlay" id="spinner"><div class="spinner"></div><div>Scraping JobsDB…</div></div>
+  <div class="results" id="results"></div>
+
+<script>
+const API = '/api';
+
+function $(id) { return document.getElementById(id); }
+
+function setLoading(loading) {
+  $('spinner').classList.toggle('active', loading);
+  $('searchBtn').disabled = loading;
+  $('cachedBtn').disabled = loading;
+  $('status').textContent = loading ? 'Scraping… this may take 15-30 seconds.' : '';
+  $('status').className = 'status';
+}
+
+async function doSearch() {
+  const keyword = $('keyword').value.trim();
+  if (!keyword) { $('status').textContent = 'Please enter a keyword.'; $('status').className = 'status error'; return; }
+
+  setLoading(true);
+  $('results').innerHTML = '';
+
+  try {
+    const resp = await fetch(API + '/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        keyword: keyword,
+        pages: parseInt($('pages').value),
+        deep: $('deep').checked,
+      }),
+    });
+    if (!resp.ok) throw new Error(`Server error ${resp.status}`);
+    const data = await resp.json();
+    $('status').textContent = `Found ${data.total} jobs for "${keyword}"`;
+    renderJobs(data.jobs);
+  } catch (err) {
+    $('status').textContent = 'Error: ' + err.message;
+    $('status').className = 'status error';
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function loadCached() {
+  setLoading(true);
+  $('results').innerHTML = '';
+  try {
+    const resp = await fetch(API + '/jobs');
+    if (!resp.ok) throw new Error(`Server error ${resp.status}`);
+    const data = await resp.json();
+    $('status').textContent = `Loaded ${data.total} cached jobs`;
+    renderJobs(data.jobs);
+  } catch (err) {
+    $('status').textContent = 'Error: ' + err.message;
+    $('status').className = 'status error';
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderJobs(jobs) {
+  const container = $('results');
+  if (!jobs.length) {
+    container.innerHTML = '<div class="empty">No jobs found. Try a different keyword.</div>';
+    return;
+  }
+  container.innerHTML = jobs.map(j => `
+    <div class="card">
+      <div class="title">${esc(j.title)}</div>
+      <div class="company">${esc(j.company)}</div>
+      <div class="meta">
+        <span>${esc(j.location)}</span>
+        <span class="salary">${esc(j.salary)}</span>
+      </div>
+      ${j.description ? `<div class="description">${esc(j.description).substring(0, 800)}</div>` : ''}
+      <a class="job-link" href="${esc(j.job_url)}" target="_blank" rel="noopener">View on JobsDB →</a>
+    </div>
+  `).join('');
+}
+
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// Enter key triggers search
+$('keyword').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+</script>
+
+</body>
+</html>
