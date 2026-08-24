@@ -12,6 +12,7 @@ AI-powered job search assistant for CS students. Connects to Gmail, automaticall
 - **Behavioral questions** — Company-specific questions with answer saving
 - **Weekly Compass** — A gentle weekly focus, balanced Apply/Connect/Build progress, and one supportive next action
 - **Discover Jobs** — Import a JobsDB-style JSON file you are entitled to use, add a role manually, and link confirmed applications to the tracker
+- **Personal account** — Keep a current resume, job-title and location preferences, job types, work arrangement, notifications, and privacy details together
 
 ## Tech Stack
 
@@ -92,6 +93,11 @@ Open [http://localhost:3000](http://localhost:3000).
 9. Apply progress is counted automatically from application dates; log Connect and Build moments manually when they are meaningful
 10. Open **Discover Jobs** to import a user-provided JobsDB-style JSON file or manually save one role; use the original source link to review and apply outside the app
 11. Select **I applied — add to tracker** only after applying; the app creates or links one application record without automatic submission
+12. Open **Account** to upload a PDF, DOC, or DOCX resume (up to 8 MB) and set job titles, locations, job types, preferred arrangement, optional salary, notes, and reminder settings
+
+## Personal Account and Resume Uploads
+
+The protected **Account** page stores user-owned career settings, including a display name, professional headline, desired job titles, preferred locations, job types (including permanent and part-time), work arrangement, optional salary, notes, and notification preferences. Resume files are accepted as PDF, DOC, or DOCX files up to 8 MB. The local development setup stores the file outside public assets in the ignored `.data/resumes/` directory and stores only metadata in SQLite; the document is served only through an authenticated owner route. For a production deployment, replace the local document adapter with private persistent object storage before relying on uploads across releases.
 
 ## Discover Jobs
 

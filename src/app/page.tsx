@@ -42,16 +42,20 @@ export default async function DashboardPage() {
       <AppHeader user={user} active="dashboard" />
 
       <main className="mx-auto max-w-6xl px-5 py-10 sm:px-7 sm:py-12">
-        <div className="mb-6">
-          {isDemoMode ? (
-            <p className="text-xs text-gray-400">
-              Demo mode: showing sample data. Configure Google OAuth in
-              .env.local to sync your real Gmail (see README).
-            </p>
-          ) : (
-            <SyncButton />
-          )}
-        </div>
+        <section className="mb-8 grid gap-5 rounded-[28px] border border-black/[0.07] bg-[radial-gradient(circle_at_top_left,_rgba(0,113,227,0.14),_transparent_38%),linear-gradient(135deg,_#ffffff,_#f5f8ff)] px-6 py-7 shadow-[0_14px_42px_rgba(0,0,0,0.04)] sm:grid-cols-[1fr_auto] sm:items-end sm:px-8">
+          <div>
+            <p className="text-sm font-semibold tracking-tight text-[#0071e3]">Your workspace</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-[#1d1d1f] sm:text-4xl">Good to see you{user.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1>
+            <p className="mt-2 max-w-xl text-[15px] leading-7 text-[#6e6e73]">Keep your applications, meaningful moments, and next opportunities in a single, considered view.</p>
+          </div>
+          <div className="sm:text-right">
+            {isDemoMode ? (
+              <p className="max-w-xs text-xs leading-5 text-[#86868b]">Demo mode is showing sample information. Add Google OAuth in <code className="rounded bg-white px-1 py-0.5">.env.local</code> to connect your Gmail.</p>
+            ) : (
+              <SyncButton />
+            )}
+          </div>
+        </section>
 
         <WeeklyCompass data={weeklyCompass} />
 

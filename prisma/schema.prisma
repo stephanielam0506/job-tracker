@@ -22,6 +22,8 @@ model User {
   weeklyPlans   WeeklyPlan[]
   activities    JobSearchActivity[]
   jobListings   JobListing[]
+  profile       UserProfile?
+  resumes       ResumeDocument[]
   syncState     SyncState?
 }
 
@@ -60,6 +62,35 @@ model VerificationToken {
 }
 
 // ── Domain models ───────────────────────────────────────
+
+model UserProfile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline            String?
+  preferredJobTitles  String   @default("[]")
+  preferredLocations  String   @default("[]")
+  preferredJobTypes   String   @default("[]")
+  workArrangement     String?
+  minimumSalary       String?
+  searchNotes         String?
+  receiveJobAlerts    Boolean  @default(true)
+  receiveWeeklyReview Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model ResumeDocument {
+  id          String   @id
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storageKey  String   @unique
+  fileName    String
+  contentType String
+  sizeBytes   Int
+  isCurrent   Boolean  @default(true)
+  uploadedAt  DateTime @default(now())
+}
 
 model SyncState {
   id              String    @id @default(cuid())

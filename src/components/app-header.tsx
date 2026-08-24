@@ -2,12 +2,13 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { isDemoMode, type SessionUser } from "@/lib/session";
 
-type AppSection = "dashboard" | "compass" | "jobs";
+type AppSection = "dashboard" | "compass" | "jobs" | "account";
 
 const navigation: Array<{ key: AppSection; href: string; label: string }> = [
   { key: "dashboard", href: "/", label: "Dashboard" },
   { key: "compass", href: "/weekly-compass", label: "Weekly Compass" },
   { key: "jobs", href: "/jobs", label: "Discover Jobs" },
+  { key: "account", href: "/account", label: "Account" },
 ];
 
 export function AppHeader({ user, active }: { user: SessionUser; active: AppSection }) {
@@ -41,7 +42,7 @@ export function AppHeader({ user, active }: { user: SessionUser; active: AppSect
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {isDemoMode && <span className="rounded-full bg-[#fff8e1] px-2.5 py-1 text-xs font-medium text-[#8a5700]">Demo</span>}
-          <span className="hidden max-w-44 truncate text-sm text-[#6e6e73] sm:inline">{user.email}</span>
+          <Link href="/account" className="hidden max-w-44 truncate text-sm text-[#6e6e73] transition hover:text-[#1d1d1f] focus:outline-none focus:underline sm:inline">{user.email || "Account"}</Link>
           {!isDemoMode && <SignOutButton />}
         </div>
       </div>
