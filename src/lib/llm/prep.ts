@@ -1,4 +1,4 @@
-import { anthropic, PREP_MODEL } from "./anthropic";
+import { getLlmClient, PREP_MODEL, extractJson } from "./llm";
 import {
   CompanySnapshotSchema,
   InterviewPrepSchema,
@@ -69,18 +69,17 @@ async function callAndParse<T>(
   schema: { safeParse: (data: unknown) => { success: boolean; data?: T } }
 ): Promise<T | null> {
   try {
-    const response = await anthropic.messages.create({
+    const response = await getLlmClient().chat.completions.create({
       model: PREP_MODEL,
       max_tokens: 2000,
       messages: [{ role: "user", content: prompt }],
     });
 
-    const text =
-      response.content[0].type === "text" ? response.content[0].text : "";
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return null;
+    const text = response.choices[0]?.message?.content ?? "";
+    const json = extractJson(text);
+    if (!json) return null;
 
-    const parsed = schema.safeParse(JSON.parse(jsonMatch[0]));
+    const parsed = schema.safeParse(JSON.parse(json));
     return parsed.success ? (parsed.data as T) : null;
   } catch (error) {
     console.error("Prep generation failed:", error);

@@ -6,6 +6,7 @@ import {
   InterviewPrepSchema,
   BehavioralQuestionsSchema,
 } from "@/lib/llm/schemas";
+import { parseClassificationResponse } from "@/lib/llm/classify";
 
 describe("ClassificationResultSchema", () => {
   it("accepts valid classification output", () => {
@@ -28,6 +29,41 @@ describe("ClassificationResultSchema", () => {
   it("rejects missing fields", () => {
     const invalid = { results: [{ id: "msg001" }] };
     expect(ClassificationResultSchema.safeParse(invalid).success).toBe(false);
+  });
+});
+
+describe("parseClassificationResponse", () => {
+  it("returns results in the requested ID order", () => {
+    const text = JSON.stringify({
+      results: [
+        { id: "msg002", isJobRelated: false, emailType: "other" },
+        { id: "msg001", isJobRelated: true, emailType: "applied" },
+      ],
+    });
+
+    expect(parseClassificationResponse(text, ["msg001", "msg002"])).toEqual([
+      { id: "msg001", isJobRelated: true, emailType: "applied" },
+      { id: "msg002", isJobRelated: false, emailType: "other" },
+    ]);
+  });
+
+  it("rejects missing, duplicate, or invented IDs", () => {
+    const text = JSON.stringify({
+      results: [
+        { id: "msg001", isJobRelated: true, emailType: "applied" },
+        { id: "invented", isJobRelated: false, emailType: "other" },
+      ],
+    });
+
+    expect(() =>
+      parseClassificationResponse(text, ["msg001", "msg002"])
+    ).toThrow("did not match");
+  });
+
+  it("does not turn malformed output into false classifications", () => {
+    expect(() => parseClassificationResponse("not json", ["msg001"])).toThrow(
+      "no JSON"
+    );
   });
 });
 

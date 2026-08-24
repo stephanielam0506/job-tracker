@@ -1,4 +1,4 @@
-import { anthropic, CLASSIFY_MODEL } from "./anthropic";
+import { getLlmClient, CLASSIFY_MODEL, extractJson } from "./llm";
 import { ClassificationResultSchema } from "./schemas";
 import type { ClassificationResult } from "./schemas";
 
@@ -29,7 +29,11 @@ For emailType, use:
 - "rejection" - application was rejected
 - "other" - job-related but doesn't fit above categories
 
-Return results for ALL emails in the batch, maintaining the same order.`;
+Return JSON with exactly this shape and no extra fields:
+{"results":[{"id":"the exact input ID","isJobRelated":true,"emailType":"applied"}]}
+
+Return exactly one result for every input email. Copy each input ID exactly. Do not omit,
+duplicate, or invent IDs. Maintain the input order.`;
 
 const BATCH_SIZE = 12;
 
@@ -58,48 +62,61 @@ async function classifyBatch(
     .join("\n\n");
 
   try {
-    const response = await anthropic.messages.create({
+    const response = await getLlmClient().chat.completions.create({
       model: CLASSIFY_MODEL,
       max_tokens: 2000,
-      system: [
-        {
-          type: "text",
-          text: SYSTEM_PROMPT,
-          cache_control: { type: "ephemeral" },
-        },
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: userContent },
       ],
-      messages: [{ role: "user", content: userContent }],
     });
 
-    const text =
-      response.content[0].type === "text" ? response.content[0].text : "";
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return batch.map((e) => ({
-        id: e.id,
-        isJobRelated: false,
-        emailType: "other" as const,
-      }));
-    }
+    const text = response.choices[0]?.message?.content ?? "";
 
-    const parsed = ClassificationResultSchema.safeParse(
-      JSON.parse(jsonMatch[0])
-    );
-    if (!parsed.success) {
-      return batch.map((e) => ({
-        id: e.id,
-        isJobRelated: false,
-        emailType: "other" as const,
-      }));
-    }
-
-    return parsed.data.results;
+    return parseClassificationResponse(text, batch.map((email) => email.id));
   } catch (error) {
     console.error("Classification batch failed:", error);
-    return batch.map((e) => ({
-      id: e.id,
-      isJobRelated: false,
-      emailType: "other" as const,
-    }));
+    throw error;
   }
+}
+
+export function parseClassificationResponse(
+  text: string,
+  expectedIds: string[]
+): ClassificationResult["results"] {
+  const json = extractJson(text);
+  if (!json) throw new Error("DeepSeek returned no JSON classification object");
+
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    throw new Error("DeepSeek returned malformed JSON for email classification");
+  }
+
+  const parsed = ClassificationResultSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error(
+      `DeepSeek classification failed schema validation: ${parsed.error.issues[0]?.message ?? "invalid response"}`
+    );
+  }
+
+  const resultsById = new Map(
+    parsed.data.results.map((result) => [result.id, result])
+  );
+  const hasDuplicateIds = resultsById.size !== parsed.data.results.length;
+  const hasWrongIds =
+    parsed.data.results.some((result) => !expectedIds.includes(result.id)) ||
+    expectedIds.some((id) => !resultsById.has(id));
+
+  if (
+    hasDuplicateIds ||
+    hasWrongIds ||
+    parsed.data.results.length !== expectedIds.length
+  ) {
+    throw new Error("DeepSeek classification IDs did not match the requested email batch");
+  }
+
+  return expectedIds.map((id) => resultsById.get(id)!);
 }

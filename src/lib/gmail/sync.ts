@@ -62,20 +62,12 @@ export async function runSync(userId: string): Promise<void> {
       data: { progressTotal: newMessages.length },
     });
 
-    if (newMessages.length === 0) {
-      await prisma.syncState.update({
-        where: { userId },
-        data: {
-          status: "idle",
-          progressPhase: null,
-          lastSyncedAt: new Date(),
-        },
-      });
-      return;
+    // Fetch and store new emails (if any)
+    if (newMessages.length > 0) {
+      await fetchAndStoreEmails(userId, accessToken, newMessages);
     }
 
-    await fetchAndStoreEmails(userId, accessToken, newMessages);
-
+    // Always run classification — handles newly fetched AND previously-reset emails
     await classifyAndExtract(userId);
 
     await prisma.syncState.update({

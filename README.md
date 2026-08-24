@@ -16,7 +16,7 @@ AI-powered job search assistant for CS students. Connects to Gmail, automaticall
 - Next.js 16 (App Router, TypeScript)
 - Prisma + SQLite (swappable to Postgres)
 - Auth.js v5 (Google OAuth with `gmail.readonly`)
-- Anthropic Claude API (Haiku for classification, Sonnet for extraction/generation)
+- DeepSeek API through its OpenAI-compatible endpoint
 - Tailwind CSS
 
 ## Quick Start (Demo Mode)
@@ -25,19 +25,20 @@ No credentials needed — try the app with sample data:
 
 ```bash
 npm install
+npm run setup
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The app auto-migrates the database, seeds 6 sample applications (Amazon, Google, Meta, Stripe, Databricks, Anduril), and skips sign-in. The Amazon application includes pre-generated prep content so you can see every feature.
+Open [http://localhost:3000](http://localhost:3000). `npm run setup` migrates the database, generates the Prisma client, and seeds 6 sample applications (Amazon, Google, Meta, Stripe, Databricks, Anduril). The app then skips sign-in in demo mode. Run setup once after cloning and again after Prisma schema changes; it no longer blocks every dev-server start.
 
-Demo mode activates automatically when `GOOGLE_CLIENT_ID` is not set. Gmail sync is disabled; AI generation buttons work if you set `ANTHROPIC_API_KEY` in `.env.local`, otherwise they show an error. To use your real Gmail, follow the full setup below.
+Demo mode activates automatically when `GOOGLE_CLIENT_ID` is not set. Gmail sync is disabled; AI generation buttons work if you set `DEEPSEEK_API_KEY` in `.env.local`, otherwise they show an error. To use your real Gmail, follow the full setup below.
 
 ## Full Setup (Real Gmail)
 
 ### Prerequisites
 
-- Node.js 20+ (managed via mise in this repo)
-- An Anthropic API key
+- Node.js 20.19+ (Node 22 is pinned in `mise.toml`)
+- A DeepSeek API key
 
 ### 1. Google Cloud Console
 
@@ -63,14 +64,14 @@ cp .env.example .env.local
 Fill in:
 - `AUTH_SECRET` — generate with `npx auth secret`
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from step 1
-- `ANTHROPIC_API_KEY` — from [console.anthropic.com](https://console.anthropic.com/settings/keys)
+- `DEEPSEEK_API_KEY` — from [platform.deepseek.com](https://platform.deepseek.com/api_keys)
 - `DATABASE_URL` — keep as `file:./dev.db` for local SQLite
 
 ### 3. Install and Run
 
 ```bash
 npm install
-npx prisma migrate dev
+npm run setup
 npm run dev
 ```
 
@@ -89,17 +90,23 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Known Limitations
 
 - **7-day token expiry**: Google's Testing-mode OAuth apps expire refresh tokens every 7 days. When this happens, sign out and reconnect. This is a Google limitation that goes away once the app is verified and published.
-- **Classification quality**: The Gmail pre-filter query is intentionally broad; Haiku does the precise filtering. Some false positives may slip through — delete mis-identified applications from the detail page.
+- **Classification quality**: The Gmail pre-filter query is intentionally broad; DeepSeek does the precise filtering. Some false positives may slip through — delete mis-identified applications from the detail page.
 - **Merge accuracy**: Company/role normalization handles most variants but isn't perfect. If the same application appears twice, delete the duplicate.
 
 ## Development
 
 ```bash
 # Run tests
-npx vitest run
+npm test
 
 # Run dev server
 npm run dev
+
+# Re-run one-time database setup after schema changes
+npm run setup
+
+# Requeue false/other results after a failed classifier migration
+npm run classify:requeue
 
 # View database
 npx prisma studio

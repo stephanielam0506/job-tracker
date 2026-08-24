@@ -1,4 +1,4 @@
-import { anthropic, EXTRACT_MODEL } from "./anthropic";
+import { getLlmClient, EXTRACT_MODEL, extractJson } from "./llm";
 import { ExtractionResultSchema } from "./schemas";
 import type { ExtractionResult } from "./schemas";
 
@@ -46,19 +46,21 @@ async function extractSingle(email: {
   const userContent = `From: ${email.from}\nSubject: ${email.subject}\n\n${email.bodyText.slice(0, 6000)}`;
 
   try {
-    const response = await anthropic.messages.create({
+    const response = await getLlmClient().chat.completions.create({
       model: EXTRACT_MODEL,
       max_tokens: 1500,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userContent }],
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: userContent },
+      ],
     });
 
-    const text =
-      response.content[0].type === "text" ? response.content[0].text : "";
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return null;
+    const text = response.choices[0]?.message?.content ?? "";
+    const json = extractJson(text);
+    if (!json) return null;
 
-    const parsed = ExtractionResultSchema.safeParse(JSON.parse(jsonMatch[0]));
+    const parsed = ExtractionResultSchema.safeParse(JSON.parse(json));
     return parsed.success ? parsed.data : null;
   } catch (error) {
     console.error(`Extraction failed for email ${email.id}:`, error);

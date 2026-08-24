@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
 
 interface SyncStatus {
   status: "idle" | "running" | "error";
@@ -14,17 +15,30 @@ interface SyncStatus {
 export function SyncButton() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
   const [isStarting, setIsStarting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const router = useRouter();
+  const prevStatusRef = useRef<string | null>(null);
 
   const fetchStatus = useCallback(async () => {
     try {
       const res = await fetch("/api/sync/status");
       if (res.ok) {
-        setSyncStatus(await res.json());
+        const data: SyncStatus = await res.json();
+        setSyncStatus(data);
+
+        // Refresh page data when sync finishes
+        if (
+          prevStatusRef.current === "running" &&
+          data.status !== "running"
+        ) {
+          router.refresh();
+        }
+        prevStatusRef.current = data.status;
       }
     } catch {
       // ignore fetch errors
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     fetchStatus();
@@ -39,6 +53,7 @@ export function SyncButton() {
 
   const startSync = async () => {
     setIsStarting(true);
+    setApiError(null);
     try {
       const res = await fetch("/api/sync", { method: "POST" });
       if (res.ok) {
@@ -46,8 +61,14 @@ export function SyncButton() {
           prev ? { ...prev, status: "running", phase: "fetching" } : null
         );
       } else if (res.status === 409) {
+        // Already in progress — poll current status
         await fetchStatus();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        setApiError(body.error ?? `Request failed (${res.status})`);
       }
+    } catch {
+      setApiError("Could not reach the server. Is the dev server running?");
     } finally {
       setIsStarting(false);
     }
@@ -65,6 +86,10 @@ export function SyncButton() {
       >
         {isRunning ? "Syncing..." : isStarting ? "Starting..." : "Sync Gmail"}
       </button>
+
+      {apiError && (
+        <p className="text-xs text-red-600">{apiError}</p>
+      )}
 
       {isRunning && syncStatus && (
         <div className="space-y-1">

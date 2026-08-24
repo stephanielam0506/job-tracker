@@ -2,9 +2,13 @@
   "name": "job-tracker",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
-    "predev": "prisma migrate deploy && prisma generate && npm run seed",
     "dev": "next dev",
+    "setup": "prisma migrate deploy && prisma generate && npm run seed",
+    "classify:requeue": "tsx scripts/requeue-classifications.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -13,7 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.112.3",
+    "openai": "^6.49.0",
     "@auth/prisma-adapter": "^2.11.2",
     "@prisma/client": "^6.19.3",
     "next": "16.2.10",
