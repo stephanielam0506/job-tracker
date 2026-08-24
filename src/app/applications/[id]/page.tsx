@@ -8,7 +8,7 @@ import { CompanySnapshotSection } from "@/components/company-snapshot";
 import { InterviewPrepSection } from "@/components/interview-prep";
 import { BehavioralQuestionsSection } from "@/components/behavioral-questions";
 import { CompanySnapshotSchema, InterviewPrepSchema } from "@/lib/llm/schemas";
-import type { ApplicationStatus, EmailType } from "@/lib/types";
+import type { ApplicationStatus } from "@/lib/types";
 
 const EMAIL_TYPE_LABELS: Record<string, string> = {
   applied: "Application",

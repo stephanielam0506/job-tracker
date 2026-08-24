@@ -41,7 +41,10 @@ export function SyncButton() {
   }, [router]);
 
   useEffect(() => {
-    fetchStatus();
+    const timeout = window.setTimeout(() => {
+      void fetchStatus();
+    }, 0);
+    return () => window.clearTimeout(timeout);
   }, [fetchStatus]);
 
   useEffect(() => {
