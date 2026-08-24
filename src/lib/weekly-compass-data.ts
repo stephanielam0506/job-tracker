@@ -1,4 +1,4 @@
-import { JobSearchActivityType } from "@prisma/client";
+import { JobSearchActivityType, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
   createCompassProgress,
@@ -8,12 +8,16 @@ import {
   WEEKLY_COMPASS_DEFAULT_TARGETS,
 } from "@/lib/weekly-compass";
 
-export async function getWeeklyCompassData(userId: string, now = new Date()) {
+export async function getWeeklyCompassDataForDb(
+  db: PrismaClient,
+  userId: string,
+  now = new Date()
+) {
   const week = getHongKongWeekPeriod(now);
   const today = getHongKongTodayPeriod(now);
 
   const [plan, applications, activities, applicationsForLinking] = await Promise.all([
-    prisma.weeklyPlan.findUnique({
+    db.weeklyPlan.findUnique({
       where: {
         userId_weekStart: {
           userId,
@@ -21,7 +25,7 @@ export async function getWeeklyCompassData(userId: string, now = new Date()) {
         },
       },
     }),
-    prisma.application.findMany({
+    db.application.findMany({
       where: {
         userId,
         appliedDate: {
@@ -33,7 +37,7 @@ export async function getWeeklyCompassData(userId: string, now = new Date()) {
         appliedDate: true,
       },
     }),
-    prisma.jobSearchActivity.findMany({
+    db.jobSearchActivity.findMany({
       where: {
         userId,
         occurredAt: {
@@ -53,7 +57,7 @@ export async function getWeeklyCompassData(userId: string, now = new Date()) {
         occurredAt: "desc",
       },
     }),
-    prisma.application.findMany({
+    db.application.findMany({
       where: { userId },
       select: {
         id: true,
@@ -110,6 +114,10 @@ export async function getWeeklyCompassData(userId: string, now = new Date()) {
     activities,
     applicationsForLinking,
   };
+}
+
+export async function getWeeklyCompassData(userId: string, now = new Date()) {
+  return getWeeklyCompassDataForDb(prisma, userId, now);
 }
 
 export type WeeklyCompassData = Awaited<

@@ -94,6 +94,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Weekly Compass is a calm planning aid rather than a streak or daily-quota system. Each week starts on **Monday in Hong Kong time** (`Asia/Hong_Kong`) and preserves past plans. A new plan begins with targets of **3 Apply / 2 Connect / 2 Build**. Apply is derived automatically from `Application.appliedDate`; Connect and Build are intentionally small manual activity logs. When an Apply, Connect, or Build action occurs today in Hong Kong time, the dashboard shows the supportive state: **“You moved forward today.”**
 
+The demo seed creates the current Hong Kong-week plan with the focus **“Build momentum across applications, conversations, and interview preparation.”** and one Connect plus one Build moment. It is safe to re-run: the plan and activities are upserted before the existing application-data seed guard, so existing demo databases receive the current-week Compass data without duplicating it.
+
 The complete product specification is retained in [`docs/weekly-compass-milestone-1a.md`](docs/weekly-compass-milestone-1a.md).
 
 ## Known Limitations
@@ -142,3 +144,17 @@ rm prisma/dev.db && npx prisma migrate dev
 - [ ] Regenerate questions → answered questions preserved
 - [ ] Delete application → redirects to dashboard
 - [ ] Sign out → redirects to sign-in page
+
+### Weekly Compass
+
+- [ ] In demo mode, the current-week focus and 3 / 2 / 2 targets appear above the application groups
+- [ ] Edit focus and targets → reload → values persist
+- [ ] Log a Connect activity → Connect progress increases and the moment appears in the current-week history
+- [ ] Log a Build activity → Build progress increases and the moment appears in the current-week history
+- [ ] Link an activity to an owned application → the application appears in the activity history
+- [ ] Apply progress counts only applications dated in the current Hong Kong week
+- [ ] A meaningful action today shows **“You moved forward today.”**
+- [ ] A zero-target lane is not suggested as the next action
+- [ ] Current-week planning does not remove the previous-week plan from the database
+- [ ] At narrow width, controls remain visible and keyboard focus is clear
+- [ ] Existing Gmail sync, application detail, and preparation flows continue to work

@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import { getHongKongWeekPeriod } from "../src/lib/weekly-compass";
 
 const prisma = new PrismaClient();
 
@@ -13,16 +14,56 @@ async function main() {
     include: { applications: { select: { id: true } } },
   });
 
-  if (existing && existing.applications.length > 0) {
-    console.log("Demo data already seeded, skipping.");
-    return;
-  }
-
   const user =
     existing ??
     (await prisma.user.create({
       data: { email: DEMO_EMAIL, name: "Demo Student" },
     }));
+
+  const weekStart = getHongKongWeekPeriod().start;
+  const weekKey = weekStart.toISOString().slice(0, 10);
+
+  await prisma.weeklyPlan.upsert({
+    where: { userId_weekStart: { userId: user.id, weekStart } },
+    update: {},
+    create: {
+      userId: user.id,
+      weekStart,
+      focus: "Build momentum across applications, conversations, and interview preparation.",
+      applicationTarget: 3,
+      connectionTarget: 2,
+      learningTarget: 2,
+    },
+  });
+
+  await prisma.jobSearchActivity.upsert({
+    where: { id: `demo-connect-${weekKey}` },
+    update: {},
+    create: {
+      id: `demo-connect-${weekKey}`,
+      userId: user.id,
+      type: "CONNECT",
+      note: "Sent a thoughtful follow-up to a recruiter.",
+      occurredAt: new Date(weekStart.getTime() + 9 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.jobSearchActivity.upsert({
+    where: { id: `demo-build-${weekKey}` },
+    update: {},
+    create: {
+      id: `demo-build-${weekKey}`,
+      userId: user.id,
+      type: "BUILD",
+      note: "Practiced explaining a portfolio project.",
+      occurredAt: new Date(weekStart.getTime() + 10 * 60 * 60 * 1000),
+    },
+  });
+
+  if (existing && existing.applications.length > 0) {
+    console.log("Demo application data already exists; refreshed Weekly Compass data.");
+    return;
+  }
 
   await prisma.syncState.upsert({
     where: { userId: user.id },
@@ -434,6 +475,7 @@ async function main() {
   console.log("  - 6 applications (Amazon, Google, Meta, Stripe, Databricks, Anduril)");
   console.log("  - 11 emails");
   console.log("  - Amazon has full prep content + 5 behavioral questions (1 answered)");
+  console.log("  - Current-week Weekly Compass focus with 1 Connect and 1 Build activity");
 }
 
 main()
